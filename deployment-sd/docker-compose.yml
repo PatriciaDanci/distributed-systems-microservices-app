@@ -1,0 +1,113 @@
+version: '3.9'
+
+services:
+  
+  nginx:
+    build: ../react-demo        
+    container_name: nginx
+    depends_on:
+      - traefik
+    networks:
+      - proxy-network
+
+
+  db-people:
+    image: mysql
+    container_name: db-people
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: people_db
+      MYSQL_PASSWORD: root
+    ports:
+      - "3007:3306"
+    volumes:
+      - people-db:/var/lib/mysql/
+    networks:
+      - proxy-network
+
+  spring-demo-people:
+    depends_on:
+    - db-people
+    image: person
+    container_name: spring-demo-people
+    ports:
+      - "8081:8080"
+    environment:
+      - DB_IP=db-people
+      - DB_PORT=3306
+      - DB_DBNAME=people_db
+      - DB_USER=root
+      - DB_PASSWORD=root
+    networks:
+      - proxy-network
+        
+
+ 
+
+  db-device:
+    image: mysql
+    container_name: db-device
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: device_db
+      MYSQL_PASSWORD: root
+    ports:
+      - "3008:3306"
+    volumes:
+      - device-db:/var/lib/mysql/
+    networks:
+      - proxy-network
+
+  spring-demo-device:
+    depends_on:
+    - db-device
+    image: device
+    container_name: spring-demo-device
+    ports:
+      - "8082:8081"
+    environment:
+      - DB_IP=db-device
+      - DB_PORT=3306
+      - DB_DBNAME=device_db
+      - DB_USER=root
+      - DB_PASSWORD=root
+      - USER_SERVICE_URL=http://spring-demo-people:8080
+    networks:
+      - proxy-network
+        
+
+
+
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: always
+    ports:
+
+      - "80:80" # The HTTP port
+      # - "443:443" # The HTTPS port
+      - "8080:8080" # Dashboard port
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro" # Traefik can listen to the Docker events
+      - "./traefik.yml:/etc/traefik/traefik.yml:ro" # Static configuration file
+      - "./dynamic:/etc/traefik/dynamic:ro" # Dynamic configuration files
+      - "./logs:/var/log/traefik" # Log files
+    develop: # Enable live reload of dynamic configuration files on Windows, if using Unix based system needs to be commented out
+      watch:
+       - path: ./dynamic                   # watch the whole folder
+         action: restart
+    networks:
+      - proxy-network
+
+
+# Define a shared network for all services
+networks:
+  proxy-network:
+    driver: bridge
+
+    
+volumes:
+  people-db:
+  device-db:

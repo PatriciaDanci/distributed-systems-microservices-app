@@ -1,0 +1,42 @@
+version: '3'
+
+services:
+   db:
+    image: mysql
+    container_name: db
+    restart: always
+    environment:
+      MYSQL_USER: root
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: example-db
+      MYSQL_PASSWORD: root
+    ports:
+      - "3007:3006"
+    volumes:
+      - my-db:/var/lib/mysql/
+    networks:
+      demo_net:
+
+   spring-demo:
+    build:
+      context: ./demo
+      dockerfile: ./Dockerfile
+    container_name: spring-demo
+    ports:
+      - "8081:8080"
+    environment:
+      - DB_IP=db
+      - DB_PORT=3006
+      - DB_DBNAME=example-db
+      - DB_USER=root
+      - DB_PASSWORD=root
+    networks:
+      demo_net:
+        
+
+volumes:
+  my-db:
+
+networks:
+  demo_net:
+    driver: bridge

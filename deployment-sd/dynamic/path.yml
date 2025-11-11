@@ -1,0 +1,53 @@
+http:
+  # Define URL routing rules, middlewares, and services
+  routers:
+    nginx-frontend:
+      rule: "Host(`localhost`)" # Match requests to localhost without /api prefix
+      entryPoints:
+        - web # Listen on the web (HTTP) entry point
+      service: nginx # Forward to the nginx service
+
+    backend-api-user:
+      rule: "Host(`localhost`) && PathPrefix(`/api-user`)" # Match requests to localhost with /api prefix
+      entryPoints:
+        - web # Listen on the web (HTTP) entry point
+      middlewares:
+        - strip-api-prefix-user # Remove /api prefix before forwarding
+      service: api-service-user
+
+    backend-api-device:
+      rule: "Host(`localhost`) && PathPrefix(`/api-device`)" # Match requests to localhost with /api prefix
+      entryPoints:
+        - web # Listen on the web (HTTP) entry point
+      middlewares:
+        - strip-api-prefix-device # Remove /api prefix before forwarding
+      service: api-service-device
+
+  middlewares:
+    strip-api-prefix: # Middleware to remove /api prefix
+      stripPrefix: 
+        prefixes:
+          - "/api"
+    strip-api-prefix-user: # Middleware to remove /api prefix
+      stripPrefix: 
+        prefixes:
+          - "/api-user"
+    strip-api-prefix-device: # Middleware to remove /api prefix
+      stripPrefix: 
+        prefixes:
+          - "/api-device"
+
+  services:
+    nginx: 
+      loadBalancer:
+        servers:
+          - url: "http://nginx:80" 
+
+    api-service-user:
+      loadBalancer:
+        servers:
+          - url: "http://spring-demo-people:8080" 
+    api-service-device:
+      loadBalancer:
+        servers:
+          - url: "http://spring-demo-device:8081"
